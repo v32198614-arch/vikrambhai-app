@@ -1,75 +1,75 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
+  TextInput,
   TouchableOpacity,
-  ScrollView,
+  StyleSheet,
   StatusBar,
+  ScrollView,
+  Alert,
 } from 'react-native';
 
 export default function App() {
+  const [idea, setIdea] = useState('');
+
+  const generateVideo = () => {
+    if (!idea.trim()) {
+      Alert.alert('Enter Your Idea', 'Please write your video idea first.');
+      return;
+    }
+
+    Alert.alert(
+      'Coming Soon',
+      'AI video generation will be connected soon!'
+    );
+  };
+
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <ScrollView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#101020" />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.logo}>🎬 AI VIDEO MAKER</Text>
-        <Text style={styles.heading}>Create Amazing Videos</Text>
-        <Text style={styles.subtitle}>
-          Turn your ideas into beautiful AI videos
+      <Text style={styles.logo}>🎬 AI VIDEO MAKER</Text>
+
+      <Text style={styles.subtitle}>
+        Create Amazing Videos With AI
+      </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.heading}>Create Your Video</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Describe your video idea..."
+          placeholderTextColor="#999"
+          value={idea}
+          onChangeText={setIdea}
+          multiline
+        />
+
+        <TouchableOpacity
+          style={styles.button}
+          onPress={generateVideo}
+        >
+          <Text style={styles.buttonText}>
+            ✨ Generate Video
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.sectionTitle}>My Videos</Text>
+
+      <View style={styles.videoBox}>
+        <Text style={styles.videoIcon}>🎥</Text>
+        <Text style={styles.videoText}>
+          Your videos will appear here.
         </Text>
+      </View>
 
-        <TouchableOpacity style={styles.mainButton}>
-          <Text style={styles.buttonText}>＋ Create New Video</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.sectionTitle}>Create Your Video</Text>
-
-        <TouchableOpacity style={styles.card}>
-          <Text style={styles.cardIcon}>✍️</Text>
-          <View>
-            <Text style={styles.cardTitle}>Text to Video</Text>
-            <Text style={styles.cardSubtitle}>
-              Create videos from your text
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.card}>
-          <Text style={styles.cardIcon}>🖼️</Text>
-          <View>
-            <Text style={styles.cardTitle}>Photo to Video</Text>
-            <Text style={styles.cardSubtitle}>
-              Turn photos into moving videos
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.card}>
-          <Text style={styles.cardIcon}>🎵</Text>
-          <View>
-            <Text style={styles.cardTitle}>Music & Audio</Text>
-            <Text style={styles.cardSubtitle}>
-              Add music to your videos
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.card}>
-          <Text style={styles.cardIcon}>📁</Text>
-          <View>
-            <Text style={styles.cardTitle}>My Videos</Text>
-            <Text style={styles.cardSubtitle}>
-              View your created videos
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <Text style={styles.footer}>Made with AI Video Maker ❤️</Text>
-      </ScrollView>
-    </View>
+      <Text style={styles.footer}>
+        Powered by AI Video Maker
+      </Text>
+    </ScrollView>
   );
 }
 
@@ -77,73 +77,77 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#101020',
-  },
-  content: {
-    padding: 22,
-    paddingTop: 55,
+    padding: 20,
   },
   logo: {
-    color: '#A78BFA',
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  heading: {
-    color: '#FFFFFF',
+    color: '#ffffff',
     fontSize: 27,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginTop: 28,
+    marginTop: 55,
   },
   subtitle: {
-    color: '#AAAAAA',
+    color: '#aaaacc',
+    fontSize: 15,
     textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 28,
-  },
-  mainButton: {
-    backgroundColor: '#7C3AED',
-    padding: 18,
-    borderRadius: 15,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginTop: 32,
-    marginBottom: 15,
+    marginTop: 12,
+    marginBottom: 35,
   },
   card: {
-    backgroundColor: '#202039',
+    backgroundColor: '#252540',
     padding: 20,
-    borderRadius: 15,
-    marginBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderRadius: 18,
   },
-  cardIcon: {
-    fontSize: 30,
-    marginRight: 18,
+  heading: {
+    color: '#ffffff',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 20,
   },
-  cardTitle: {
-    color: '#FFFFFF',
+  input: {
+    backgroundColor: '#17172c',
+    color: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    minHeight: 110,
+    textAlignVertical: 'top',
+  },
+  button: {
+    backgroundColor: '#7357ff',
+    padding: 17,
+    borderRadius: 12,
+    marginTop: 20,
+  },
+  buttonText: {
+    color: '#ffffff',
     fontSize: 17,
     fontWeight: 'bold',
+    textAlign: 'center',
   },
-  cardSubtitle: {
-    color: '#AAAAAA',
-    marginTop: 5,
+  sectionTitle: {
+    color: '#ffffff',
+    fontSize: 23,
+    fontWeight: 'bold',
+    marginTop: 35,
+  },
+  videoBox: {
+    backgroundColor: '#252540',
+    padding: 35,
+    borderRadius: 15,
+    marginTop: 15,
+    alignItems: 'center',
+  },
+  videoIcon: {
+    fontSize: 40,
+  },
+  videoText: {
+    color: '#aaaacc',
+    marginTop: 12,
   },
   footer: {
-    color: '#888888',
+    color: '#777799',
     textAlign: 'center',
-    marginTop: 25,
-    marginBottom: 20,
+    marginTop: 40,
+    marginBottom: 30,
   },
 });
