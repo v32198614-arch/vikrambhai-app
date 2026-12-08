@@ -6,12 +6,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "splash": {
       "backgroundColor": "#101020"
     },
     "android": {
-      "package": "com.vikrambhai.aivideomaker"
+      "package": "com.aivideomaker.app"
     }
   }
 }
