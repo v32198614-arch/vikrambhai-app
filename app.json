@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "AI Video Maker",
@@ -5,12 +6,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "icon": "./assets/icon.png",
     "splash": {
       "backgroundColor": "#101020"
     },
     "android": {
       "package": "com.aivideomaker.app"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "75c8f1d6-5a09-47f8-9a43-bc1d728c1784"
+      }
     }
   }
 }
