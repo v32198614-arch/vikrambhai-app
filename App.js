@@ -13,8 +13,8 @@ import {
   Linking,
 } from 'react-native';
 
-// अपना Cloudflare Worker URL यहाँ डालना
-const API_BASE_URL = 'YOUR_CLOUDFLARE_WORKER_URL';
+const API_BASE_URL =
+  'https://plain-wind-6462vikrambhai-video-api.v32198614.workers.dev';
 
 const wait = (ms) =>
   new Promise(resolve => setTimeout(resolve, ms));
@@ -30,15 +30,9 @@ export default function App() {
       return;
     }
 
-    if (API_BASE_URL.includes('YOUR_CLOUDFLARE')) {
-      Alert.alert('Backend Not Connected', 'Cloudflare URL is missing.');
-      return;
-    }
-
     setLoading(true);
 
     try {
-      // Step 1: Start video generation
       const response = await fetch(
         `${API_BASE_URL}/api/videos`,
         {
@@ -62,7 +56,6 @@ export default function App() {
         throw new Error('Video ID was not received.');
       }
 
-      // Step 2: Check video status
       let videoUrl = null;
 
       for (let i = 0; i < 60; i++) {
@@ -78,21 +71,27 @@ export default function App() {
           throw new Error(statusData.message || 'Status check failed.');
         }
 
-        if (statusData.status === 'completed' && statusData.videoUrl) {
+        if (
+          statusData.status === 'completed' &&
+          statusData.videoUrl
+        ) {
           videoUrl = statusData.videoUrl;
           break;
         }
 
         if (statusData.status === 'failed') {
-          throw new Error(statusData.message || 'Video generation failed.');
+          throw new Error(
+            statusData.message || 'Video generation failed.'
+          );
         }
       }
 
       if (!videoUrl) {
-        throw new Error('Video is still processing. Please try again later.');
+        throw new Error(
+          'Video is still processing. Please try again later.'
+        );
       }
 
-      // Step 3: Save generated video
       setVideos(previous => [
         {
           id: Date.now().toString(),
