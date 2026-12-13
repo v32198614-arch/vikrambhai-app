@@ -13,7 +13,11 @@ import {
   Linking,
 } from 'react-native';
 
-const API_BASE_URL = 'YOUR_BACKEND_URL';
+// अपना Cloudflare Worker URL यहाँ डालना
+const API_BASE_URL = 'YOUR_CLOUDFLARE_WORKER_URL';
+
+const wait = (ms) =>
+  new Promise(resolve => setTimeout(resolve, ms));
 
 export default function App() {
   const [idea, setIdea] = useState('');
@@ -26,17 +30,15 @@ export default function App() {
       return;
     }
 
-    if (API_BASE_URL === 'YOUR_BACKEND_URL') {
-      Alert.alert(
-        'Backend Not Connected',
-        'Please connect your secure AI video backend first.'
-      );
+    if (API_BASE_URL.includes('YOUR_CLOUDFLARE')) {
+      Alert.alert('Backend Not Connected', 'Cloudflare URL is missing.');
       return;
     }
 
     setLoading(true);
 
     try {
+      // Step 1: Start video generation
       const response = await fetch(
         `${API_BASE_URL}/api/videos`,
         {
@@ -53,22 +55,53 @@ export default function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Video generation failed');
+        throw new Error(data.message || 'Generation request failed.');
       }
 
-      if (!data.videoUrl) {
-        throw new Error(
-          'Backend did not return a video URL.'
+      if (!data.videoId) {
+        throw new Error('Video ID was not received.');
+      }
+
+      // Step 2: Check video status
+      let videoUrl = null;
+
+      for (let i = 0; i < 60; i++) {
+        await wait(5000);
+
+        const statusResponse = await fetch(
+          `${API_BASE_URL}/api/videos/${encodeURIComponent(data.videoId)}`
         );
+
+        const statusData = await statusResponse.json();
+
+        if (!statusResponse.ok) {
+          throw new Error(statusData.message || 'Status check failed.');
+        }
+
+        if (statusData.status === 'completed' && statusData.videoUrl) {
+          videoUrl = statusData.videoUrl;
+          break;
+        }
+
+        if (statusData.status === 'failed') {
+          throw new Error(statusData.message || 'Video generation failed.');
+        }
       }
 
-      const newVideo = {
-        id: Date.now().toString(),
-        prompt: idea.trim(),
-        videoUrl: data.videoUrl,
-      };
+      if (!videoUrl) {
+        throw new Error('Video is still processing. Please try again later.');
+      }
 
-      setVideos(previous => [newVideo, ...previous]);
+      // Step 3: Save generated video
+      setVideos(previous => [
+        {
+          id: Date.now().toString(),
+          prompt: idea.trim(),
+          videoUrl,
+        },
+        ...previous,
+      ]);
+
       setIdea('');
 
       Alert.alert(
@@ -77,7 +110,7 @@ export default function App() {
       );
 
     } catch (error) {
-      Alert.alert('Error', error.message);
+      Alert.alert('Video Generation Error', error.message);
     } finally {
       setLoading(false);
     }
@@ -93,23 +126,16 @@ export default function App() {
 
   return (
     <ScrollView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#101020"
-      />
+      <StatusBar barStyle="light-content" backgroundColor="#101020" />
 
-      <Text style={styles.logo}>
-        🎬 AI VIDEO MAKER
-      </Text>
+      <Text style={styles.logo}>🎬 AI VIDEO MAKER</Text>
 
       <Text style={styles.subtitle}>
         Create Amazing Videos With AI
       </Text>
 
       <View style={styles.card}>
-        <Text style={styles.heading}>
-          Create Your Video
-        </Text>
+        <Text style={styles.heading}>Create Your Video</Text>
 
         <TextInput
           style={styles.input}
@@ -122,10 +148,7 @@ export default function App() {
         />
 
         <TouchableOpacity
-          style={[
-            styles.button,
-            loading && styles.disabledButton,
-          ]}
+          style={[styles.button, loading && styles.disabledButton]}
           onPress={generateVideo}
           disabled={loading}
         >
@@ -140,14 +163,12 @@ export default function App() {
 
         {loading && (
           <Text style={styles.loadingText}>
-            Generating your video...
+            Generating your video... Please wait.
           </Text>
         )}
       </View>
 
-      <Text style={styles.sectionTitle}>
-        My Videos
-      </Text>
+      <Text style={styles.sectionTitle}>My Videos</Text>
 
       {videos.length === 0 ? (
         <View style={styles.videoBox}>
@@ -167,9 +188,7 @@ export default function App() {
               style={styles.openButton}
               onPress={() => openVideo(video.videoUrl)}
             >
-              <Text style={styles.buttonText}>
-                ▶ Open Video
-              </Text>
+              <Text style={styles.buttonText}>▶ Open Video</Text>
             </TouchableOpacity>
           </View>
         ))
