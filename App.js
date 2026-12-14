@@ -22,17 +22,19 @@ const wait = (ms) =>
 export default function App() {
   const [idea, setIdea] = useState('');
   const [loading, setLoading] = useState(false);
-  const [videos, setVideos] = useState([]);
+  const [videoUrl, setVideoUrl] = useState('');
 
   const generateVideo = async () => {
     if (!idea.trim()) {
-      Alert.alert('Enter Your Idea', 'Please write your video idea first.');
+      Alert.alert('Enter Prompt', 'Please describe your video idea.');
       return;
     }
 
     setLoading(true);
+    setVideoUrl('');
 
     try {
+      // Start video generation
       const response = await fetch(
         `${API_BASE_URL}/api/videos`,
         {
@@ -48,35 +50,37 @@ export default function App() {
 
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Generation request failed.');
+      if (!response.ok || !data.videoId) {
+        throw new Error(
+          data.message || 'Video generation could not start.'
+        );
       }
 
-      if (!data.videoId) {
-        throw new Error('Video ID was not received.');
-      }
+      const videoId = data.videoId;
 
-      let videoUrl = null;
-
+      // Check video generation status
       for (let i = 0; i < 60; i++) {
         await wait(5000);
 
         const statusResponse = await fetch(
-          `${API_BASE_URL}/api/videos/${encodeURIComponent(data.videoId)}`
+          `${API_BASE_URL}/api/videos/${encodeURIComponent(videoId)}`
         );
 
         const statusData = await statusResponse.json();
 
         if (!statusResponse.ok) {
-          throw new Error(statusData.message || 'Status check failed.');
+          throw new Error(
+            statusData.message || 'Status check failed.'
+          );
         }
 
         if (
           statusData.status === 'completed' &&
           statusData.videoUrl
         ) {
-          videoUrl = statusData.videoUrl;
-          break;
+          setVideoUrl(statusData.videoUrl);
+          Alert.alert('Success', 'Your video is ready!');
+          return;
         }
 
         if (statusData.status === 'failed') {
@@ -86,73 +90,65 @@ export default function App() {
         }
       }
 
-      if (!videoUrl) {
-        throw new Error(
-          'Video is still processing. Please try again later.'
-        );
-      }
-
-      setVideos(previous => [
-        {
-          id: Date.now().toString(),
-          prompt: idea.trim(),
-          videoUrl,
-        },
-        ...previous,
-      ]);
-
-      setIdea('');
-
       Alert.alert(
-        'Success',
-        'Your video has been generated successfully!'
+        'Still Processing',
+        'Your video is taking longer. Please try again later.'
       );
 
     } catch (error) {
-      Alert.alert('Video Generation Error', error.message);
+      Alert.alert('Error', error.message || 'Something went wrong.');
     } finally {
       setLoading(false);
     }
   };
 
-  const openVideo = async (url) => {
-    try {
-      await Linking.openURL(url);
-    } catch (error) {
-      Alert.alert('Error', 'Unable to open video.');
+  const openVideo = async () => {
+    if (videoUrl) {
+      try {
+        await Linking.openURL(videoUrl);
+      } catch {
+        Alert.alert('Error', 'Unable to open video.');
+      }
     }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#101020" />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#080B18" />
 
-      <Text style={styles.logo}>🎬 AI VIDEO MAKER</Text>
+      <ScrollView contentContainerStyle={styles.content}>
 
-      <Text style={styles.subtitle}>
-        Create Amazing Videos With AI
-      </Text>
+        <Text style={styles.logo}>🎬</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.heading}>Create Your Video</Text>
+        <Text style={styles.title}>AI VIDEO MAKER</Text>
+
+        <Text style={styles.subtitle}>
+          Create Amazing Videos With AI
+        </Text>
+
+        <Text style={styles.label}>
+          Describe Your Video Idea
+        </Text>
 
         <TextInput
           style={styles.input}
           placeholder="Describe your video idea..."
-          placeholderTextColor="#999"
+          placeholderTextColor="#888"
+          multiline
           value={idea}
           onChangeText={setIdea}
-          multiline
-          editable={!loading}
         />
 
         <TouchableOpacity
-          style={[styles.button, loading && styles.disabledButton]}
+          style={[
+            styles.button,
+            loading && styles.disabledButton,
+          ]}
           onPress={generateVideo}
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#ffffff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.buttonText}>
               ✨ Generate Video
@@ -162,134 +158,117 @@ export default function App() {
 
         {loading && (
           <Text style={styles.loadingText}>
-            Generating your video... Please wait.
+            Your AI video is being created...
+            Please wait.
           </Text>
         )}
-      </View>
 
-      <Text style={styles.sectionTitle}>My Videos</Text>
-
-      {videos.length === 0 ? (
-        <View style={styles.videoBox}>
-          <Text style={styles.videoIcon}>🎥</Text>
-          <Text style={styles.videoText}>
-            Your videos will appear here.
-          </Text>
-        </View>
-      ) : (
-        videos.map(video => (
-          <View key={video.id} style={styles.videoBox}>
-            <Text style={styles.videoText}>
-              {video.prompt}
+        {videoUrl !== '' && (
+          <TouchableOpacity
+            style={styles.videoButton}
+            onPress={openVideo}
+          >
+            <Text style={styles.buttonText}>
+              ▶ Open Your Video
             </Text>
+          </TouchableOpacity>
+        )}
 
-            <TouchableOpacity
-              style={styles.openButton}
-              onPress={() => openVideo(video.videoUrl)}
-            >
-              <Text style={styles.buttonText}>▶ Open Video</Text>
-            </TouchableOpacity>
-          </View>
-        ))
-      )}
+        <Text style={styles.footer}>
+          Powered by AI Video Maker
+        </Text>
 
-      <Text style={styles.footer}>
-        Powered by AI Video Maker
-      </Text>
-    </ScrollView>
+        <Text style={styles.brand}>
+          VS PATEL
+        </Text>
+
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#101020',
-    padding: 20,
+    backgroundColor: '#080B18',
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 24,
   },
   logo: {
-    color: '#ffffff',
-    fontSize: 27,
+    fontSize: 65,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 30,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginTop: 55,
   },
   subtitle: {
-    color: '#aaaacc',
+    color: '#AAB2D5',
     fontSize: 15,
     textAlign: 'center',
-    marginTop: 12,
-    marginBottom: 35,
+    marginTop: 10,
+    marginBottom: 45,
   },
-  card: {
-    backgroundColor: '#252540',
-    padding: 20,
-    borderRadius: 18,
-  },
-  heading: {
-    color: '#ffffff',
-    fontSize: 22,
+  label: {
+    color: '#FFFFFF',
+    fontSize: 17,
     fontWeight: 'bold',
-    marginBottom: 20,
+    marginBottom: 12,
   },
   input: {
-    backgroundColor: '#17172c',
-    color: '#ffffff',
-    padding: 16,
-    borderRadius: 12,
-    minHeight: 110,
+    backgroundColor: '#171D32',
+    borderColor: '#39456B',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 18,
+    color: '#FFFFFF',
+    minHeight: 130,
     textAlignVertical: 'top',
+    fontSize: 16,
   },
   button: {
-    backgroundColor: '#7357ff',
-    padding: 17,
-    borderRadius: 12,
-    marginTop: 20,
+    backgroundColor: '#6655F5',
+    padding: 18,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginTop: 25,
   },
   disabledButton: {
     opacity: 0.6,
   },
   buttonText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
     fontSize: 17,
     fontWeight: 'bold',
-    textAlign: 'center',
   },
   loadingText: {
-    color: '#ffffff',
+    color: '#B9B9FF',
     textAlign: 'center',
-    marginTop: 15,
+    marginTop: 20,
   },
-  sectionTitle: {
-    color: '#ffffff',
-    fontSize: 23,
-    fontWeight: 'bold',
-    marginTop: 35,
-  },
-  videoBox: {
-    backgroundColor: '#252540',
-    padding: 25,
-    borderRadius: 15,
-    marginTop: 15,
+  videoButton: {
+    backgroundColor: '#159B69',
+    padding: 18,
+    borderRadius: 14,
     alignItems: 'center',
-  },
-  videoIcon: {
-    fontSize: 40,
-  },
-  videoText: {
-    color: '#ffffff',
-    marginTop: 12,
-    textAlign: 'center',
-  },
-  openButton: {
-    backgroundColor: '#7357ff',
-    padding: 13,
-    borderRadius: 10,
-    marginTop: 15,
+    marginTop: 20,
   },
   footer: {
-    color: '#777799',
+    color: '#8D96B5',
     textAlign: 'center',
-    marginTop: 40,
-    marginBottom: 30,
+    marginTop: 65,
+  },
+  brand: {
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginTop: 10,
+    fontWeight: 'bold',
+    letterSpacing: 3,
   },
 });
